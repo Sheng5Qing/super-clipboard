@@ -23,24 +23,24 @@ export default function ContextMenu({ x, y, isPinned, onCopy, onTogglePin, onDel
   }, [onClose]);
 
   const items = [
-    { icon: Copy, label: 'Copy', action: onCopy },
-    { icon: Star, label: isPinned ? 'Unpin' : 'Pin', action: onTogglePin },
-    { icon: Trash2, label: 'Delete', action: onDelete, danger: true },
+    { icon: Copy, label: 'Copy', action: onCopy, cls: 'text-nord-muted/80 hover:bg-white/[0.06]' },
+    { icon: Star, label: isPinned ? 'Unpin' : 'Pin', action: onTogglePin, cls: 'text-nord-muted/80 hover:bg-white/[0.06]' },
+    { icon: Trash2, label: 'Delete', action: onDelete, cls: 'text-nord-red/80 hover:bg-nord-red/10' },
   ];
 
   return (
-    <div ref={ref} className="fixed bg-nord-surface border border-nord-grey/30 rounded-lg shadow-xl py-1 z-50 min-w-[140px]" style={{ left: x, top: y }}>
-      {items.map(({ icon: Icon, label, action, danger }) => (
-        <button
-          key={label}
-          onClick={() => { action(); onClose(); }}
-          className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs cursor-pointer transition-colors ${
-            danger ? 'text-nord-red hover:bg-nord-red/10' : 'text-nord-muted hover:bg-nord-bg'
-          }`}
-        >
-          <Icon size={13} />
-          {label}
-        </button>
+    <div ref={ref} className="fixed bg-nord-surface border border-nord-surface2/60 rounded-xl shadow-2xl shadow-black/40 py-1.5 z-50 min-w-[150px] backdrop-blur-sm" style={{ left: x, top: y }}>
+      {items.map(({ icon: Icon, label, action, cls }, i) => (
+        <div key={label}>
+          {i === items.length - 1 && <div className="border-t border-nord-bg/50 my-1" />}
+          <button
+            onClick={() => { action(); onClose(); }}
+            className={`w-full flex items-center gap-2.5 px-3.5 py-[6px] text-[11px] cursor-pointer transition-colors ${cls}`}
+          >
+            <Icon size={13} strokeWidth={1.8} />
+            {label}
+          </button>
+        </div>
       ))}
     </div>
   );

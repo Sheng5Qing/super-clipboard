@@ -27,18 +27,18 @@ export default function SearchBox({ query, onChange, searching }: SearchBoxProps
 
   return (
     <div className="relative">
-      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-nord-grey" />
+      <Search size={13} strokeWidth={2} className="absolute left-3 top-1/2 -translate-y-1/2 text-nord-grey/50" />
       <input
         ref={inputRef}
         type="text"
         value={query}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Search clips..."
-        className="w-full bg-nord-bg border border-nord-surface rounded-lg py-2 pl-9 pr-8 text-xs text-nord-snow placeholder:text-nord-grey focus:border-nord-frost focus:outline-none transition-colors"
+        className="w-full bg-nord-surface/30 border border-nord-surface/50 rounded-lg py-2 pl-9 pr-8 text-[11px] text-nord-snow placeholder:text-nord-grey/40 focus:border-nord-frost/40 focus:bg-nord-surface/50 focus:outline-none transition-all"
       />
       {query && (
-        <button onClick={() => onChange('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer">
-          <X size={14} className="text-nord-grey hover:text-nord-muted" />
+        <button onClick={() => onChange('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer p-0.5 rounded hover:bg-white/5">
+          <X size={13} className="text-nord-grey/50 hover:text-nord-muted" />
         </button>
       )}
     </div>

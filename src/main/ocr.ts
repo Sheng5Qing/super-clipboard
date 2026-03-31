@@ -1,12 +1,39 @@
+import { execFile } from 'child_process';
 import fs from 'fs';
+import path from 'path';
 
 let initialized = false;
+let pythonPath = 'python';
+let scriptPath = '';
 
 export async function initOcr(): Promise<void> {
-  // PaddleOCR PP-OCRv4 ONNX models must be downloaded into models/ directory.
-  // When models are absent, OCR gracefully returns empty string.
+  scriptPath = path.join(__dirname, '../../scripts/ocr.py');
+  if (!fs.existsSync(scriptPath)) {
+    scriptPath = path.join(__dirname, '../../../scripts/ocr.py');
+  }
+
+  // Find python: prefer venv, then system python
+  const candidates = [
+    path.join(__dirname, '../../venv/Scripts/python.exe'),
+    path.join(__dirname, '../../../venv/Scripts/python.exe'),
+    'python',
+  ];
+  for (const c of candidates) {
+    try {
+      if (c === 'python' || fs.existsSync(c)) {
+        // Verify it can import winrt
+        const ok = await new Promise<boolean>((resolve) => {
+          execFile(c, ['-c', 'import winrt.windows.media.ocr'], { timeout: 5000 }, (err) => {
+            resolve(!err);
+          });
+        });
+        if (ok) { pythonPath = c; break; }
+      }
+    } catch { /* skip */ }
+  }
+
   initialized = true;
-  console.log('OCR module initialized (models pending provisioning)');
+  console.log('OCR initialized, python:', pythonPath, 'script:', scriptPath);
 }
 
 export async function runOcr(imagePath: string): Promise<string> {
@@ -14,15 +41,16 @@ export async function runOcr(imagePath: string): Promise<string> {
     console.warn('OCR not initialized');
     return '';
   }
+  if (!fs.existsSync(imagePath)) return '';
 
-  try {
-    if (!fs.existsSync(imagePath)) return '';
-    // Full RapidOCR pipeline requires onnxruntime-node + PaddleOCR ONNX models.
-    // Detection → crop → recognition. Returns empty until models are provisioned.
-    console.log('OCR requested for:', imagePath, '— models not yet provisioned');
-    return '';
-  } catch (err) {
-    console.error('OCR failed:', err);
-    return '';
-  }
+  return new Promise((resolve) => {
+    execFile(pythonPath, [scriptPath, imagePath], { timeout: 15000 }, (err, stdout) => {
+      if (err) {
+        console.error('OCR failed:', err.message);
+        resolve('');
+      } else {
+        resolve(stdout.trim());
+      }
+    });
+  });
 }

@@ -15,6 +15,14 @@ export class ClipboardMonitor extends EventEmitter {
   private lastText = '';
   private lastImageHash = '';
   private imageDir: string;
+  private skipUntil = 0;
+  private resuming = false;
+
+  /** Ignore clipboard changes for the next N ms (used when app itself copies) */
+  pause(ms = 1500): void {
+    this.skipUntil = Date.now() + ms;
+    this.resuming = true;
+  }
 
   constructor() {
     super();
@@ -42,24 +50,39 @@ export class ClipboardMonitor extends EventEmitter {
   }
 
   private poll(): void {
-    const img = clipboard.readImage();
-    if (!img.isEmpty()) {
-      const hash = img.toDataURL().slice(0, 200);
-      if (hash !== this.lastImageHash) {
-        this.lastImageHash = hash;
-        const filename = `${Date.now()}.png`;
-        const imagePath = path.join(this.imageDir, filename);
-        fs.writeFileSync(imagePath, img.toPNG());
-        this.emit('change', { type: 'image', imagePath } as ClipboardChange);
-        return;
-      }
+    if (Date.now() < this.skipUntil) return;
+
+    // First poll after pause: sync state without emitting
+    if (this.resuming) {
+      this.resuming = false;
+      this.lastText = clipboard.readText() ?? '';
+      const img = clipboard.readImage();
+      this.lastImageHash = img.isEmpty() ? '' : img.toDataURL().slice(0, 200);
+      return;
     }
 
-    const text = clipboard.readText();
-    if (text && text !== this.lastText) {
-      this.lastText = text;
-      this.lastImageHash = '';
-      this.emit('change', { type: 'text', text } as ClipboardChange);
+    try {
+      const img = clipboard.readImage();
+      if (!img.isEmpty()) {
+        const hash = img.toDataURL().slice(0, 200);
+        if (hash !== this.lastImageHash) {
+          this.lastImageHash = hash;
+          const filename = `${Date.now()}.png`;
+          const imagePath = path.join(this.imageDir, filename);
+          fs.writeFileSync(imagePath, img.toPNG());
+          this.emit('change', { type: 'image', imagePath } as ClipboardChange);
+          return;
+        }
+      }
+
+      const text = clipboard.readText();
+      if (text && text !== this.lastText) {
+        this.lastText = text;
+        this.lastImageHash = '';
+        this.emit('change', { type: 'text', text } as ClipboardChange);
+      }
+    } catch (err) {
+      console.error('Clipboard poll error:', err);
     }
   }
 }

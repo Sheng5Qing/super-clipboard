@@ -6,6 +6,7 @@ import path from 'path';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   root: 'src/renderer',
+  server: { port: 5188, strictPort: true },
   base: './',
   build: {
     outDir: '../../dist/renderer',

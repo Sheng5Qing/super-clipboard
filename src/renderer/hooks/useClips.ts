@@ -4,14 +4,15 @@ import type { Clip, Category } from '../types';
 export function useClips() {
   const [clips, setClips] = useState<Clip[]>([]);
   const [category, setCategory] = useState<Category | null>(null);
+  const [pinnedOnly, setPinnedOnly] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const result = await window.api.getClips(category ?? undefined);
+    const result = await window.api.getClips(category ?? undefined, pinnedOnly || undefined);
     setClips(result);
     setLoading(false);
-  }, [category]);
+  }, [category, pinnedOnly]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -39,5 +40,5 @@ export function useClips() {
     setClips(prev => prev.map(c => c.id === updated.id ? updated : c));
   };
 
-  return { clips, category, setCategory, loading, deleteClip, togglePin, refresh };
+  return { clips, category, setCategory, pinnedOnly, setPinnedOnly, loading, deleteClip, togglePin, refresh };
 }

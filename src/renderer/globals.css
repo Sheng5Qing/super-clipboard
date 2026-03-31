@@ -1,15 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap');
 @import 'tailwindcss';
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&display=swap');
+
+@theme {
+  --color-nord-bg: #2E3440;
+  --color-nord-sidebar: #242933;
+  --color-nord-surface: #3B4252;
+  --color-nord-surface2: #434C5E;
+  --color-nord-snow: #ECEFF4;
+  --color-nord-muted: #D8DEE9;
+  --color-nord-grey: #4C566A;
+  --color-nord-frost: #88C0D0;
+  --color-nord-frost2: #5E81AC;
+  --color-nord-green: #A3BE8C;
+  --color-nord-amber: #EBCB8B;
+  --color-nord-blue: #81A1C1;
+  --color-nord-purple: #B48EAD;
+  --color-nord-red: #BF616A;
+  --color-nord-orange: #D08770;
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'Fira Code', 'Consolas', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
-  background: #2E3440;
-  color: #ECEFF4;
-  font-family: 'Inter', system-ui, sans-serif;
+  padding: 0;
+  background: var(--color-nord-bg);
+  color: var(--color-nord-snow);
+  font-family: var(--font-sans);
   overflow: hidden;
   user-select: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #4C566A; border-radius: 2px; }
+::-webkit-scrollbar-thumb { background: var(--color-nord-surface2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-nord-grey); }

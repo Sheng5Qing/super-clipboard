@@ -84,13 +84,13 @@ export function insertClip(db: Database.Database, input: InsertClipInput): Clip 
   return rowToClip(row);
 }
 
-export function getClips(db: Database.Database, category?: string, limit = 100): Clip[] {
+export function getClips(db: Database.Database, category?: string, limit = 10, pinnedOnly = false): Clip[] {
   let sql = 'SELECT * FROM clips';
+  const where: string[] = [];
   const params: unknown[] = [];
-  if (category) {
-    sql += ' WHERE category = ?';
-    params.push(category);
-  }
+  if (category) { where.push('category = ?'); params.push(category); }
+  if (pinnedOnly) { where.push('is_pinned = 1'); }
+  if (where.length) sql += ' WHERE ' + where.join(' AND ');
   sql += ' ORDER BY id DESC LIMIT ?';
   params.push(limit);
   const rows = db.prepare(sql).all(...params) as ClipRow[];
@@ -98,15 +98,19 @@ export function getClips(db: Database.Database, category?: string, limit = 100):
 }
 
 export function searchClips(db: Database.Database, query: string, limit = 50): Clip[] {
-  const escaped = query.replace(/"/g, '""');
-  const rows = db.prepare(`
-    SELECT c.* FROM clips c
-    JOIN clips_fts f ON c.id = f.rowid
-    WHERE clips_fts MATCH '"${escaped}"'
-    ORDER BY c.created_at DESC
-    LIMIT ?
-  `).all(limit) as ClipRow[];
-  return rows.map(rowToClip);
+  if (!query) return [];
+  try {
+    const rows = db.prepare(`
+      SELECT c.* FROM clips c
+      JOIN clips_fts f ON c.id = f.rowid
+      WHERE clips_fts MATCH ?
+      ORDER BY c.created_at DESC
+      LIMIT ?
+    `).all(query, limit) as ClipRow[];
+    return rows.map(rowToClip);
+  } catch {
+    return [];
+  }
 }
 
 export function deleteClip(db: Database.Database, id: number): void {
@@ -124,6 +128,12 @@ export function updateClipOcr(db: Database.Database, id: number, ocrText: string
     .run(ocrText, JSON.stringify(keywords), id);
   const row = db.prepare('SELECT * FROM clips WHERE id = ?').get(id) as ClipRow;
   return rowToClip(row);
+}
+
+/** Return true if the latest clip already has this exact content. */
+export function isDuplicateText(db: Database.Database, content: string): boolean {
+  const row = db.prepare('SELECT content FROM clips ORDER BY id DESC LIMIT 1').get() as { content: string } | undefined;
+  return row?.content === content;
 }
 
 export function getCategoryCounts(db: Database.Database): CategoryCount[] {

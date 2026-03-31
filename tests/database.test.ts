@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import Database from 'better-sqlite3';
-import { createDatabase, insertClip, getClips, searchClips, deleteClip, togglePin, getCategoryCounts } from '../src/main/database';
+import { createDatabase, insertClip, getClips, searchClips, deleteClip, togglePin, getCategoryCounts, isDuplicateText } from '../src/main/database';
 
 let db: Database.Database;
 
@@ -37,6 +37,15 @@ describe('getClips', () => {
     expect(clips).toHaveLength(1);
     expect(clips[0].category).toBe('code');
   });
+
+  it('filters pinned only', () => {
+    const a = insertClip(db, textClip('unpinned'));
+    const b = insertClip(db, textClip('pinned'));
+    togglePin(db, b.id);
+    const clips = getClips(db, undefined, 10, true);
+    expect(clips).toHaveLength(1);
+    expect(clips[0].id).toBe(b.id);
+  });
 });
 
 describe('searchClips', () => {
@@ -46,6 +55,31 @@ describe('searchClips', () => {
     const results = searchClips(db, '剪切板');
     expect(results).toHaveLength(1);
     expect(results[0].content).toBe('剪切板管理器');
+  });
+
+  it('does not crash on FTS5 special characters', () => {
+    insertClip(db, textClip('function() {}'));
+    expect(() => searchClips(db, '(')).not.toThrow();
+    expect(() => searchClips(db, '*')).not.toThrow();
+    expect(() => searchClips(db, ':')).not.toThrow();
+    expect(() => searchClips(db, '"')).not.toThrow();
+    expect(() => searchClips(db, '""')).not.toThrow();
+  });
+
+  it('does not crash on SQL injection attempts', () => {
+    insertClip(db, textClip('test'));
+    expect(() => searchClips(db, "'; DROP TABLE clips;--")).not.toThrow();
+  });
+
+  it('does not crash on null byte in query', () => {
+    insertClip(db, textClip('test'));
+    expect(() => searchClips(db, 'test\000')).not.toThrow();
+  });
+
+  it('returns empty for unmatched query', () => {
+    insertClip(db, textClip('hello'));
+    const results = searchClips(db, 'zzzzz非存在');
+    expect(results).toHaveLength(0);
   });
 });
 
@@ -62,6 +96,23 @@ describe('togglePin', () => {
     const clip = insertClip(db, textClip('pin me'));
     const updated = togglePin(db, clip.id);
     expect(updated.is_pinned).toBe(true);
+  });
+});
+
+describe('isDuplicateText', () => {
+  it('returns true when latest clip has same content', () => {
+    insertClip(db, textClip('hello'));
+    expect(isDuplicateText(db, 'hello')).toBe(true);
+  });
+
+  it('returns false when latest clip has different content', () => {
+    insertClip(db, textClip('hello'));
+    insertClip(db, textClip('world'));
+    expect(isDuplicateText(db, 'hello')).toBe(false);
+  });
+
+  it('returns false when db is empty', () => {
+    expect(isDuplicateText(db, 'anything')).toBe(false);
   });
 });
 

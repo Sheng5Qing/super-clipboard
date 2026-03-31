@@ -1,7 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron';
 
 contextBridge.exposeInMainWorld('api', {
-  getClips: (category?: string) => ipcRenderer.invoke('clips:list', category),
+  pauseMonitor: () => ipcRenderer.invoke('clips:pauseMonitor'),
+  getImageBase64: (filePath: string) => ipcRenderer.invoke('clips:getImage', filePath),
+  minimizeWindow: () => ipcRenderer.invoke('window:minimize'),
+  maximizeWindow: () => ipcRenderer.invoke('window:maximize'),
+  closeWindow: () => ipcRenderer.invoke('window:close'),
+  getClips: (category?: string, pinnedOnly?: boolean) => ipcRenderer.invoke('clips:list', category, pinnedOnly),
   searchClips: (query: string) => ipcRenderer.invoke('clips:search', query),
   deleteClip: (id: number) => ipcRenderer.invoke('clips:delete', id),
   togglePin: (id: number) => ipcRenderer.invoke('clips:togglePin', id),
